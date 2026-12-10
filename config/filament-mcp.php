@@ -92,10 +92,24 @@ return [
     | When spatie/laravel-activitylog is installed, every tool call made with
     | a token is logged under this log name.
     |
+    | Portal forwarding is separate: set PORTAL_MCP_AUDIT_URL and
+    | PORTAL_MCP_AUDIT_TOKEN to POST each tool call to Tapp Portal. It does
+    | not require the local activity log (or audit.enabled). Leaving those
+    | env vars unset keeps current behaviour — no network calls.
+    |
     */
     'audit' => [
         'enabled' => true,
         'log_name' => 'mcp',
+
+        'portal' => [
+            'url' => env('PORTAL_MCP_AUDIT_URL'),
+            'token' => env('PORTAL_MCP_AUDIT_TOKEN'),
+            'app' => env('PORTAL_MCP_AUDIT_APP'),
+            'timeout' => (int) env('PORTAL_MCP_AUDIT_TIMEOUT', 3),
+            // Seconds between job attempts after a failed Portal POST.
+            'retry_backoff' => [1, 5, 15],
+        ],
     ],
 
 ];
