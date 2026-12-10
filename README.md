@@ -6,7 +6,7 @@ MCP for Laravel apps with a Filament panel. Users create Laravel Sanctum tokens 
 - **Abilities come from your tools.** Every tool on an MCP server behind `auth:sanctum` becomes a Sanctum ability. Add a tool to a server and it shows up on the token form. You don't maintain an ability list.
 - **Tokens only reach the tools they're allowed.** A tool call is refused when the token lacks that tool's ability, and `tools/list` only shows tools the token can call.
 - **Setup steps come from your routes.** The setup prompt and the JSON config use each server's name and URL, so they follow your routes.
-- **Optional audit log.** When [spatie/laravel-activitylog](https://github.com/spatie/laravel-activitylog) is installed, every tool call made with a token is logged.
+- **Optional audit log.** When [spatie/laravel-activitylog](https://github.com/spatie/laravel-activitylog) is installed, every tool call made with a token is logged. Optionally forward the same calls to Tapp Portal for usage reporting.
 
 ## Installation
 
@@ -186,6 +186,19 @@ Properties with the same names as the ones above are ignored, so a tool can't ch
 
 Set `audit.enabled` to `false` to turn it off.
 
+### Report usage to Tapp Portal
+
+Optionally forward each tool call to [Tapp Portal](https://github.com/TappNetwork/TappPortal) for cross-site MCP usage reporting. This is independent of the local activity log: it works with or without `spatie/laravel-activitylog`, and with `audit.enabled` left on or off. Leave the env vars unset to keep current behaviour — no network calls and no required config.
+
+| Env var | Required | Purpose |
+| --- | --- | --- |
+| `PORTAL_MCP_AUDIT_URL` | yes (with token) | Portal ingest URL, e.g. `https://portal.example/api/mcp-audit-events` |
+| `PORTAL_MCP_AUDIT_TOKEN` | yes (with URL) | Same value as the site's Portal `mcp_ingest_token` |
+| `PORTAL_MCP_AUDIT_APP` | no | App/site label sent as `app` |
+| `PORTAL_MCP_AUDIT_TIMEOUT` | no | HTTP timeout in seconds (default `3`) |
+
+Each event is queued (`ForwardMcpAuditToPortal`) so a Portal outage never slows or breaks a tool call. The job uses a short timeout, retries a few times with backoff, then logs and drops. Retries keep a stable `event_id` (UUID) so Portal stays idempotent. The payload is the minimal contract only — no request/response bodies or extra PII — and the token is never written to logs.
+
 ## Configuration
 
 `config/filament-mcp.php` controls the page:
@@ -193,7 +206,7 @@ Set `audit.enabled` to `false` to turn it off.
 - `navigation`: slug, icon, sidebar entry and user menu entry.
 - `authorization.gate`: a gate that decides who can manage tokens when `FilamentMcpPlugin::canAccess()` is unset. The page and its menu entries are hidden from users the gate refuses.
 - `abilities`: form columns, expiry options and extra abilities.
-- `audit`: whether and where tool calls are logged.
+- `audit`: whether and where tool calls are logged, plus optional Portal forwarding (`audit.portal`).
 
 Set `abilities.allow_expiration` to `false` to create tokens that never expire.
 

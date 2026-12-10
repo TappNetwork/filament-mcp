@@ -4,6 +4,8 @@ All notable changes to `filament-mcp` will be documented in this file.
 
 ## Unreleased
 
+- Optional Tapp Portal MCP audit forwarder. Set `PORTAL_MCP_AUDIT_URL` and `PORTAL_MCP_AUDIT_TOKEN` (and optionally `PORTAL_MCP_AUDIT_APP` / `PORTAL_MCP_AUDIT_TIMEOUT`) to queue a minimal tool-call event to Portal. Independent of the local activity log; unset env vars keep current behaviour.
+
 - Group the token form's abilities into sections. Tag a tool with `#[AbilityGroup('LMS')]` and its ability appears under "LMS abilities" with its own select-all, below a select-all for everything. Untagged tools fall under "General" and `abilities.extra` under "Other". One section renders a flat list as before. `McpServer` and `McpServerRegistry` gain `groupedAbilities()`; `abilities()` is unchanged.
 
 - A tool label derived from a class name drops its trailing " Tool" (`ListSitesTool` shows as "List Sites"). Declared titles and labels are kept, and ability keys don't change, so existing tokens keep working. Each group's checkbox list is labelled with its group name for screen readers.

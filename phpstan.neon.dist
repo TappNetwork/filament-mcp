@@ -9,3 +9,6 @@ parameters:
     tmpDir: build/phpstan
     checkOctaneCompatibility: true
     checkModelProperties: true
+    # Package config/ is not Laravel's config_path(); allow env() there.
+    configDirectories:
+        - config
