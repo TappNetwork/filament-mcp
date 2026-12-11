@@ -9,6 +9,7 @@ use Filament\Panel;
 use Filament\Support\Concerns\EvaluatesClosures;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Auth;
+use Tapp\FilamentMcp\Pages\McpConnections;
 use Tapp\FilamentMcp\Pages\McpTokens;
 
 /**
@@ -33,6 +34,15 @@ class FilamentMcpPlugin implements Plugin
      * @var bool|Closure(Authenticatable|null): bool
      */
     protected bool|Closure $canManageAllTokens = false;
+
+    protected bool $personalAccessTokens = true;
+
+    public function personalAccessTokens(bool $enabled = true): static
+    {
+        $this->personalAccessTokens = $enabled;
+
+        return $this;
+    }
 
     public static function make(): static
     {
@@ -95,14 +105,20 @@ class FilamentMcpPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->pages([$this->getPage()]);
+        if ($this->personalAccessTokens) {
+            $panel->pages([$this->getPage()]);
+        }
+
+        if (config('filament-mcp.oauth.enabled', false) && config('filament-mcp.auth.driver') === 'passport') {
+            $panel->pages([McpConnections::class]);
+        }
     }
 
     public function boot(Panel $panel): void
     {
         $page = $this->getPage();
 
-        if (! $page::setting('navigation.user_menu.enabled', true)) {
+        if (! $this->personalAccessTokens || ! $page::setting('navigation.user_menu.enabled', true)) {
             return;
         }
 

@@ -134,6 +134,13 @@ class PassportTokenIssuer extends SanctumTokenIssuer
         $scopes = is_object($token) ? data_get($token, 'scopes') : null;
 
         if (! is_array($scopes) || ! in_array(self::MARKER, $scopes, true)) {
+            if (config('filament-mcp.oauth.enabled', false)
+                && method_exists($user, 'tokenCan')
+                && $user->tokenCan('mcp:use')
+                && in_array($ability, config('filament-mcp.oauth.abilities', []), true)) {
+                return true;
+            }
+
             return parent::allows($user, $ability);
         }
 

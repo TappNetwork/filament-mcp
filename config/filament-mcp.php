@@ -50,6 +50,13 @@ return [
         'guards' => null,
     ],
 
+    // Opt in after configuring Passport and Mcp::oauthRoutes() in the host.
+    // mcp:use grants only these exact tool abilities, never every future tool.
+    'oauth' => [
+        'enabled' => false,
+        'abilities' => [],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Authorization

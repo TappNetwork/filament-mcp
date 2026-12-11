@@ -9,6 +9,7 @@ use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 use Tapp\FilamentMcp\Discovery\McpServerRegistry;
+use Tapp\FilamentMcp\Pages\McpConnections;
 use Tapp\FilamentMcp\Pages\McpTokens;
 use Tapp\FilamentMcp\Tests\Fixtures\PassportUser;
 use Tapp\FilamentMcp\Tests\Fixtures\ReportsServer;
@@ -62,6 +63,62 @@ beforeEach(function () {
 
 afterEach(function () {
     Passport::$personalAccessTokensExpireIn = null;
+});
+
+it('maps mcp oauth scope only to explicitly opted-in abilities without expanding personal tokens', function () {
+    Passport::tokensCan(['mcp:use' => 'Use MCP']);
+    $oauth = $this->user->createToken('Agent', ['mcp:use'])->accessToken;
+    config(['filament-mcp.oauth.abilities' => ['list_reports']]);
+
+    passportCall('/mcp/passport', 'list_reports', [], $oauth)->assertJsonPath('result.isError', true);
+    config(['filament-mcp.oauth.enabled' => true]);
+    passportCall('/mcp/passport', 'list_reports', [], $oauth)->assertJsonPath('result.content.0.text', 'report-1, report-2');
+    passportCall('/mcp/passport', 'delete_report', [], $oauth)->assertJsonPath('result.isError', true);
+    expect(collect(mcpAs('/mcp/passport', 'tools/list', $oauth)->json('result.tools'))->pluck('name')->all())->toBe(['list_reports']);
+
+    $personal = app(IssuesMcpTokens::class)->issue($this->user, 'Manual', ['manage_reports'], now()->addDay());
+    passportCall('/mcp/passport', 'list_reports', [], $personal)->assertJsonPath('result.isError', true);
+    passportCall('/mcp/passport', 'delete_report', [], $personal)->assertJsonPath('result.content.0.text', 'deleted');
+});
+
+it('disconnects only the current users MCP grants and refresh tokens including expired predecessors', function () {
+    config(['filament-mcp.oauth.enabled' => true]);
+    $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Agent', ['https://agent.example/callback']);
+    $other = PassportUser::query()->create(['name' => 'Grace', 'email' => 'grace@example.com']);
+    $make = function ($owner, array $scopes, $expiresAt) use ($client) {
+        $token = Passport::token()->forceCreate([
+            'id' => Str::random(40), 'user_id' => $owner->getKey(), 'client_id' => $client->getKey(),
+            'scopes' => $scopes, 'revoked' => false, 'expires_at' => $expiresAt,
+        ]);
+        Passport::refreshToken()->forceCreate([
+            'id' => Str::random(40), 'access_token_id' => $token->getKey(),
+            'revoked' => false, 'expires_at' => now()->addMonth(),
+        ]);
+
+        return $token;
+    };
+    $mine = $make($this->user, ['mcp:use'], now()->addHour());
+    $expired = $make($this->user, ['mcp:use'], now()->subHour());
+    $predecessor = $make($this->user, ['mcp:use'], now()->subDay());
+    $predecessor->revoke();
+    $theirs = $make($other, ['mcp:use'], now()->addHour());
+    $unrelated = $make($this->user, ['read'], now()->addHour());
+    $manual = $make($this->user, ['mcp:use', PassportTokenIssuer::MARKER], now()->addHour());
+
+    livewire(McpConnections::class)
+        ->assertCanSeeTableRecords([$mine, $expired])
+        ->assertCanNotSeeTableRecords([$predecessor, $theirs, $unrelated, $manual]);
+    expect(fn () => livewire(McpConnections::class)->callTableAction('revoke', $theirs))
+        ->toThrow(ActionNotResolvableException::class);
+    livewire(McpConnections::class)->callTableAction('revoke', $mine);
+    foreach ([$mine, $expired, $predecessor] as $token) {
+        expect($token->refresh()->revoked)->toBeTrue()
+            ->and($token->refreshToken->revoked)->toBeTrue();
+    }
+    foreach ([$theirs, $unrelated, $manual] as $token) {
+        expect($token->refresh()->revoked)->toBeFalse()
+            ->and($token->refreshToken->revoked)->toBeFalse();
+    }
 });
 
 it('issues, lists, calls, revokes, and expires a scoped passport token', function () {

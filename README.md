@@ -93,6 +93,28 @@ Tool abilities are registered as Passport scopes when the token is created, alon
 
 A Passport JWT keeps the scopes it was issued with. For tokens this page issued, tool calls are checked against the scopes on the token row instead, so editing a token's abilities changes what that same token can call. Tokens without the `filament-mcp` scope are still checked against their JWT.
 
+### OAuth agent connections
+
+With Passport installed, an app can also let agents connect through OAuth instead of copying a personal token. Configure Passport's migrations, keys, `api` guard, login, and consent view following [Laravel MCP's OAuth setup](https://laravel.com/docs/mcp#oauth). Register `Mcp::oauthRoutes()` and protect the MCP route with `auth:api`. Rate-limit registration and restrict callback domains in the host app.
+
+Then opt in in `config/filament-mcp.php`:
+
+```php
+'auth' => ['driver' => 'passport'],
+'oauth' => [
+    'enabled' => true,
+    'abilities' => ['list_reports'],
+],
+```
+
+Laravel MCP advertises the `mcp:use` scope. For tokens without the personal-token marker, this package maps that scope to the exact abilities above. New tools are not granted automatically. Explicit scopes on an OAuth token still work as before. Existing personal tokens keep their selected abilities, and OAuth is off by default.
+
+The plugin adds **Connected agents** to the panel. Each user sees only their own MCP authorizations, including expired access tokens whose refresh tokens might still work. Disconnecting an agent revokes that user's MCP access and refresh tokens for that client, including earlier grants; other users, unrelated OAuth scopes, and marked personal tokens are unchanged. `canAccess()` also protects this page. `canManageAllTokens()` does not grant access to other users' OAuth connections.
+
+For an OAuth-only panel, use `FilamentMcpPlugin::make()->personalAccessTokens(false)`. This removes the manual-token page and its user-menu item; no personal-access client is needed.
+
+The host owns login and staff authorization. Google Socialite login belongs there, alongside checks for verified identity, allowed Workspace domains, disabled accounts, and login freshness. Enforce that policy on authorization GET **and POST**, the MCP endpoint, and persistent Filament middleware. A page-access condition alone does not protect MCP tools. This package does not register OAuth routes, provide a social-login provider, or replace Passport's consent and PKCE flow.
+
 ## Abilities
 
 By default a tool's ability is its name. A token created with the `list_reports` ability can call the `list_reports` tool and nothing else.
