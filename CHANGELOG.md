@@ -2,7 +2,13 @@
 
 All notable changes to `filament-mcp` will be documented in this file.
 
-## Unreleased
+## v0.2.0 - 2026-12-11
+
+- Opt-in OAuth support maps Laravel MCP's `mcp:use` scope to an explicit list of tool abilities. Existing personal tokens and default behavior are unchanged.
+- A Connected agents page lets users revoke their own MCP access and refresh tokens for an agent without affecting other users or unrelated tokens.
+- `FilamentMcpPlugin::personalAccessTokens(false)` supports OAuth-only panels. The host application supplies Passport routes, consent, and its own login and access policy.
+
+## Earlier changes
 
 - Group the token form's abilities into sections. Tag a tool with `#[AbilityGroup('LMS')]` and its ability appears under "LMS abilities" with its own select-all, below a select-all for everything. Untagged tools fall under "General" and `abilities.extra` under "Other". One section renders a flat list as before. `McpServer` and `McpServerRegistry` gain `groupedAbilities()`; `abilities()` is unchanged.
 
