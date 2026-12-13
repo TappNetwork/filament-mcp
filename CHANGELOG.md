@@ -2,7 +2,7 @@
 
 All notable changes to `filament-mcp` will be documented in this file.
 
-## Unreleased
+## v0.2.1 - 2026-12-13
 
 - Connected agents shows how to connect an agent: three steps, each OAuth server's URL with a copy button, and where to add a connector in Claude, ChatGPT, Cursor and VS Code. Publish the translations to change the client list.
 
