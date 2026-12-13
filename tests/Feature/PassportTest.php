@@ -106,6 +106,7 @@ it('disconnects only the current users MCP grants and refresh tokens including e
     $manual = $make($this->user, ['mcp:use', PassportTokenIssuer::MARKER], now()->addHour());
 
     livewire(McpConnections::class)
+        ->assertSee(url('/mcp/passport'))
         ->assertCanSeeTableRecords([$mine, $expired])
         ->assertCanNotSeeTableRecords([$predecessor, $theirs, $unrelated, $manual]);
     expect(fn () => livewire(McpConnections::class)->callTableAction('revoke', $theirs))

@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
+use Tapp\FilamentMcp\Discovery\McpServer;
+use Tapp\FilamentMcp\Discovery\McpServerRegistry;
 use Tapp\FilamentMcp\Tokens\PassportTokenIssuer;
 
 class McpConnections extends Page implements HasTable
@@ -39,6 +41,16 @@ class McpConnections extends Page implements HasTable
     public function getTitle(): string
     {
         return static::getNavigationLabel();
+    }
+
+    /**
+     * The servers an agent can connect to, for the connect steps.
+     *
+     * @return list<McpServer>
+     */
+    public function servers(): array
+    {
+        return app(McpServerRegistry::class)->servers();
     }
 
     public function table(Table $table): Table
