@@ -2,6 +2,10 @@
 
 All notable changes to `filament-mcp` will be documented in this file.
 
+## Unreleased
+
+- Connected agents shows how to connect an agent: three steps, each OAuth server's URL with a copy button, and where to add a connector in Claude, ChatGPT, Cursor and VS Code. Publish the translations to change the client list.
+
 ## v0.2.0 - 2026-12-11
 
 - Opt-in OAuth support maps Laravel MCP's `mcp:use` scope to an explicit list of tool abilities. Existing personal tokens and default behavior are unchanged.
