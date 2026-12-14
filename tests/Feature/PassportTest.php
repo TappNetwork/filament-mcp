@@ -108,9 +108,30 @@ it('disconnects only the current users MCP grants and refresh tokens including e
     livewire(McpConnections::class)
         ->assertSee(url('/mcp/passport'))
         ->assertCanSeeTableRecords([$mine, $expired])
-        ->assertCanNotSeeTableRecords([$predecessor, $theirs, $unrelated, $manual]);
+        ->assertCanNotSeeTableRecords([$predecessor, $theirs, $unrelated, $manual])
+        ->assertTableColumnHidden('owner');
     expect(fn () => livewire(McpConnections::class)->callTableAction('revoke', $theirs))
         ->toThrow(ActionNotResolvableException::class);
+
+    filament()->getPlugin('filament-mcp')->canViewAllConnections(fn ($user) => $user->is($this->user));
+    livewire(McpConnections::class)
+        ->assertCanSeeTableRecords([$mine, $expired, $theirs])
+        ->assertCanNotSeeTableRecords([$predecessor, $unrelated, $manual])
+        ->assertTableColumnVisible('owner')
+        ->assertTableColumnStateSet('owner', 'Grace', $theirs)
+        ->assertSee('grace@example.com')
+        ->assertTableActionHidden('revoke', $theirs);
+    livewire(McpConnections::class)->mountTableAction('revoke', $theirs)->callMountedTableAction();
+    expect($theirs->refresh()->revoked)->toBeFalse()
+        ->and($theirs->refreshToken->revoked)->toBeFalse();
+
+    $this->actingAs($other);
+    livewire(McpConnections::class)
+        ->assertCanSeeTableRecords([$theirs])
+        ->assertCanNotSeeTableRecords([$mine, $expired])
+        ->assertTableColumnHidden('owner');
+    $this->actingAs($this->user);
+
     livewire(McpConnections::class)->callTableAction('revoke', $mine);
     foreach ([$mine, $expired, $predecessor] as $token) {
         expect($token->refresh()->revoked)->toBeTrue()

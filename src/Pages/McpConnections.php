@@ -4,6 +4,7 @@ namespace Tapp\FilamentMcp\Pages;
 
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -15,6 +16,7 @@ use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 use Tapp\FilamentMcp\Discovery\McpServer;
 use Tapp\FilamentMcp\Discovery\McpServerRegistry;
+use Tapp\FilamentMcp\FilamentMcpPlugin;
 use Tapp\FilamentMcp\Tokens\PassportTokenIssuer;
 
 class McpConnections extends Page implements HasTable
@@ -43,6 +45,14 @@ class McpConnections extends Page implements HasTable
         return static::getNavigationLabel();
     }
 
+    public static function canViewAllConnections(): bool
+    {
+        $panel = Filament::getCurrentPanel();
+        $plugin = $panel?->hasPlugin('filament-mcp') ? $panel->getPlugin('filament-mcp') : null;
+
+        return $plugin instanceof FilamentMcpPlugin && $plugin->userCanViewAllConnections();
+    }
+
     /**
      * The servers an agent can connect to, for the connect steps.
      *
@@ -59,6 +69,11 @@ class McpConnections extends Page implements HasTable
             ->query(fn (): Builder => $this->connections()->where('revoked', false)->with('client'))
             ->defaultSort('created_at', 'desc')
             ->columns([
+                TextColumn::make('owner')
+                    ->label(__('filament-mcp::oauth.owner'))
+                    ->getStateUsing(fn (Token $record): ?string => data_get(app(PassportTokenIssuer::class)->owner($record), 'name'))
+                    ->description(fn (Token $record): ?string => data_get(app(PassportTokenIssuer::class)->owner($record), 'email'))
+                    ->visible(fn (): bool => static::canViewAllConnections()),
                 TextColumn::make('client.name')->label(__('filament-mcp::oauth.agent')),
                 TextColumn::make('created_at')->label(__('filament-mcp::oauth.connected'))->dateTime(),
                 TextColumn::make('expires_at')->label(__('filament-mcp::oauth.expires'))->dateTime(),
@@ -69,10 +84,15 @@ class McpConnections extends Page implements HasTable
                     ->label(__('filament-mcp::oauth.revoke'))
                     ->color('danger')
                     ->requiresConfirmation()
+                    ->visible(fn (Token $record): bool => (string) $record->getAttribute('user_id') === (string) Auth::id())
                     ->modalDescription(__('filament-mcp::oauth.revoke_description'))
                     ->action(function (Token $record): void {
+                        abort_unless((string) $record->getAttribute('user_id') === (string) Auth::id(), 403);
+
                         $record->getConnection()->transaction(function () use ($record): void {
-                            $tokens = $this->connections()->where('client_id', $record->getAttribute('client_id'));
+                            $tokens = $this->connections()
+                                ->where('user_id', Auth::id())
+                                ->where('client_id', $record->getAttribute('client_id'));
 
                             Passport::refreshToken()->newQuery()
                                 ->whereIn('access_token_id', (clone $tokens)->select('id'))
@@ -91,7 +111,7 @@ class McpConnections extends Page implements HasTable
     private function connections(): Builder
     {
         return Passport::token()->newQuery()
-            ->where('user_id', Auth::id())
+            ->when(! static::canViewAllConnections(), fn (Builder $query): Builder => $query->where('user_id', Auth::id()))
             ->whereJsonContains('scopes', 'mcp:use')
             ->whereJsonDoesntContain('scopes', PassportTokenIssuer::MARKER);
     }

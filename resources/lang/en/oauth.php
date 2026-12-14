@@ -3,6 +3,8 @@
 return [
     'title' => 'Connected agents',
     'description' => 'These agents have permission to use MCP on your behalf. Each row is an authorization. Disconnecting an agent revokes all of its MCP access and refresh tokens for your account. It can ask you to connect again.',
+    'all_description' => 'You can view MCP authorizations across users. Each row shows who authorized an agent and when its access token expires. Expired access tokens may still have usable refresh tokens. You can disconnect only your own agents. This is not a history of every sign-in.',
+    'owner' => 'User',
     'agent' => 'Agent',
     'connected' => 'Authorized at',
     'expires' => 'Access token expires',

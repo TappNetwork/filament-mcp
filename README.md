@@ -111,6 +111,15 @@ Laravel MCP advertises the `mcp:use` scope. For tokens without the personal-toke
 
 The plugin adds **Connected agents** to the panel. It starts with the steps to connect an agent and each server's URL with a copy button, then lists the user's connected agents. The `clients` entry in the `oauth` translations says where each AI tool adds a connector; publish the translations to change it. Each user sees only their own MCP authorizations, including expired access tokens whose refresh tokens might still work. Disconnecting an agent revokes that user's MCP access and refresh tokens for that client, including earlier grants; other users, unrelated OAuth scopes, and marked personal tokens are unchanged. `canAccess()` also protects this page. `canManageAllTokens()` does not grant access to other users' OAuth connections.
 
+To let selected users see connections across the application, opt in on the panel:
+
+```php
+FilamentMcpPlugin::make()
+    ->canViewAllConnections(fn ($user) => $user?->can('view-mcp-connections') ?? false);
+```
+
+Define `view-mcp-connections` in the host application's authorization policy. The default is own-connections-only. Authorized viewers get a **User** column with each owner's name and email beside the agent, authorization date, and access-token expiry. This permission is read-only for other users' connections; it never grants permission to disconnect them. The page lists non-revoked MCP authorizations, not every successful or failed sign-in. No token values are displayed.
+
 For an OAuth-only panel, use `FilamentMcpPlugin::make()->personalAccessTokens(false)`. This removes the manual-token page and its user-menu item; no personal-access client is needed.
 
 The host owns login and staff authorization. Google Socialite login belongs there, alongside checks for verified identity, allowed Workspace domains, disabled accounts, and login freshness. Enforce that policy on authorization GET **and POST**, the MCP endpoint, and persistent Filament middleware. A page-access condition alone does not protect MCP tools. This package does not register OAuth routes, provide a social-login provider, or replace Passport's consent and PKCE flow.

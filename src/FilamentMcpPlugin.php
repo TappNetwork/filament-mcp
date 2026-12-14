@@ -35,6 +35,9 @@ class FilamentMcpPlugin implements Plugin
      */
     protected bool|Closure $canManageAllTokens = false;
 
+    /** @var bool|Closure(Authenticatable|null): bool */
+    protected bool|Closure $canViewAllConnections = false;
+
     protected bool $personalAccessTokens = true;
 
     public function personalAccessTokens(bool $enabled = true): static
@@ -99,6 +102,25 @@ class FilamentMcpPlugin implements Plugin
     public function userCanManageAllTokens(): bool
     {
         return (bool) $this->evaluate($this->canManageAllTokens, [
+            'user' => Auth::user(),
+        ]);
+    }
+
+    /**
+     * Allow viewing other users' OAuth connections, without granting revocation.
+     *
+     * @param  bool|Closure(Authenticatable|null): bool  $condition
+     */
+    public function canViewAllConnections(bool|Closure $condition): static
+    {
+        $this->canViewAllConnections = $condition;
+
+        return $this;
+    }
+
+    public function userCanViewAllConnections(): bool
+    {
+        return (bool) $this->evaluate($this->canViewAllConnections, [
             'user' => Auth::user(),
         ]);
     }

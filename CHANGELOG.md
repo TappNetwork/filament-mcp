@@ -2,6 +2,10 @@
 
 All notable changes to `filament-mcp` will be documented in this file.
 
+## v0.2.2 - 2026-12-14
+
+- Add opt-in team visibility to Connected agents with `canViewAllConnections()`. Authorized viewers see each user's name and email beside their MCP authorizations. Other users still see only their own connections, and disconnect remains owner-only.
+
 ## v0.2.1 - 2026-12-13
 
 - Connected agents shows how to connect an agent: three steps, each OAuth server's URL with a copy button, and where to add a connector in Claude, ChatGPT, Cursor and VS Code. Publish the translations to change the client list.

@@ -49,7 +49,7 @@
     @endif
 
     <x-filament::section>
-        <p>{{ __('filament-mcp::oauth.description') }}</p>
+        <p>{{ __($this::canViewAllConnections() ? 'filament-mcp::oauth.all_description' : 'filament-mcp::oauth.description') }}</p>
     </x-filament::section>
     {{ $this->table }}
 </x-filament::page>
